@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sequin: a daily pattern puzzle</title>
+<meta name="claude:search" content="Sequin is a daily puzzle game in the style of Wordle. Each day has five sequence puzzles of rising difficulty using numbers, letters, shapes, arrows and grids. Earn points, keep a streak, unlock themes and tile styles, and compete on a leaderboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF0F7;--ink:#1C2040;--mute:#646B8C;--tile:#fff;--line:#CDD2E4;--acc:#E4457A;--ok:#1FA37A;--warn:#E0A000;--bad:#9AA0BD;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14172E;--ink:#EDEFFA;--mute:#9AA0C2;--tile:#1F2347;--line:#363C6B;--bad:#59608F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14172E;--ink:#EDEFFA;--mute:#9AA0C2;--tile:#1F2347;--line:#363C6B;--bad:#59608F;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(70% 280px at 50% 0,color-mix(in srgb,var(--acc) 20%,transparent),transparent);background-repeat:no-repeat;color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:24px 20px 48px}
+.top{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:2.6rem;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1}
+.chip{font-weight:800;background:var(--tile);border:2px solid var(--line);border-radius:999px;padding:4px 14px}
+.sub{margin:.6rem 0 0}.meta{margin:.25rem 0 0;color:var(--mute);font-size:.9rem}
+.tabs{display:flex;gap:18px;margin:16px 0 4px;border-bottom:2px solid var(--line)}
+.tab{font:inherit;font-weight:600;background:none;border:0;color:var(--mute);padding:6px 0;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--ink);border-color:var(--acc)}
+details{margin:12px 0 0;color:var(--mute);font-size:.92rem}summary{cursor:pointer;color:var(--ink);font-weight:600}details p{margin:.5rem 0 0;max-width:60ch}
+.rail{display:flex;gap:10px;margin:18px 0 8px}
+.pip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.9rem;border:2px solid var(--line);color:var(--mute)}
+.pip.now{border-color:var(--acc);color:var(--ink)}
+.pip.w1{background:var(--ok)}.pip.w2{background:var(--warn)}.pip.w3{background:#E8672F}.pip.f{background:var(--bad)}
+.pip.w1,.pip.w2,.pip.w3,.pip.f{border-color:transparent;color:#fff}
+.lvl{font-weight:600;margin:16px 0 14px}
+.seq{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0 20px}
+.tile{width:clamp(44px,13.5vw,62px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--tile);border:2px solid var(--line);font-weight:800}
+:root[data-tile="squircle"] .tile,:root[data-tile="squircle"] .sw.tl-squircle{border-radius:30%}
+:root[data-tile="hex"] .tile{border-radius:0;border-color:transparent;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.slot{border:2px dashed var(--acc);color:var(--acc);font-size:1.5rem;background:transparent}
+.slot.ok{border:3px solid var(--ok);background:var(--tile);color:var(--ok)}
+.slot.miss{border:3px solid var(--bad);background:var(--tile);color:var(--mute)}
+.tile svg{width:70%;height:70%}
+.pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.lives{display:flex;gap:6px;justify-content:center;margin:0 0 14px;align-items:center;color:var(--mute);font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--acc)}.dot.used{background:var(--line)}
+.hint,.msg{text-align:center;margin:6px 0;min-height:1.5em}.hint{color:var(--mute)}
+.row{display:flex;gap:10px;justify-content:center;margin-top:10px}
+input{font:inherit;font-size:1.2rem;font-weight:600;width:9em;padding:10px 16px;border-radius:999px;border:2px solid var(--line);background:var(--tile);color:var(--ink);text-align:center}
+input:focus-visible,.btn:focus-visible,.opt:focus-visible,summary:focus-visible,.tab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{font:inherit;font-weight:600;padding:10px 22px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn[disabled]{opacity:.4;cursor:default}.btn.sm{padding:6px 14px;font-size:.9rem}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:380px;margin:10px auto 0}
+.opt{aspect-ratio:1;border-radius:18px;border:2px solid var(--line);background:var(--tile);cursor:pointer;display:grid;place-items:center;padding:0}
+.opt svg{width:62%;height:62%}.opt[disabled]{opacity:.3;cursor:default}
+.res{text-align:center;margin-top:8px}.res strong{display:block;font-size:1.2rem}
+.res .pts{color:var(--ok);font-weight:800}.res p{color:var(--mute);margin:.3rem auto 1rem;max-width:42ch}
+pre{font:inherit;font-size:1.1rem;background:var(--tile);border:2px solid var(--line);border-radius:16px;padding:14px 18px;display:inline-block;text-align:left;margin:10px 0}
+.sum{text-align:center}.sum h2{font-size:1.5rem;margin:12px 0 0}
+ul.rules{list-style:none;padding:0;margin:14px 0;text-align:left;color:var(--mute);font-size:.95rem}
+ul.rules li{padding:8px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}ul.rules b{color:var(--ink)}
+.h2{font-size:1.15rem;margin:22px 0 10px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--tile);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--tile)}
+.sw.tl-hex{border-radius:0;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);background:var(--line)}
+.lb{width:100%;border-collapse:collapse;margin-top:10px}.lb td{padding:9px 6px;border-top:1px solid var(--line)}
+.lb .r{width:2em;color:var(--mute)}.lb .p{text-align:right;font-weight:800}.lb tr.me{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.lb small{display:block;color:var(--mute)}
+.seg{display:flex;gap:8px;margin-top:14px}.seg .btn{background:var(--tile);color:var(--ink);border:2px solid var(--line)}.seg .btn.on{border-color:var(--acc)}
+.note{color:var(--mute);max-width:46ch}
+html{scroll-behavior:smooth}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:12;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.links{display:flex;gap:22px;align-items:center}.links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:.95rem}.links a:hover{color:var(--ink)}
+a.btn{display:inline-block;text-decoration:none}.links a.btn{color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+@media (max-width:700px){.links a:not(.btn){display:none}}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center;padding:56px 0 36px}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:28px}}
+.hero h1{font-size:clamp(2.7rem,7vw,4.6rem);line-height:1;letter-spacing:-.035em;font-weight:800;margin:0 0 18px}
+.hero p{font-size:1.15rem;color:var(--mute);max-width:46ch;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.art{width:100%;height:auto;display:block}.art .t{animation:pop .5s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--line);border-radius:22px;background:var(--tile);margin:8px 0 28px}
+.stats div{padding:18px 20px;border-left:1px solid var(--line)}.stats div:first-child{border:0}
+.stats b{display:block;font-size:1.9rem;line-height:1.1}.stats span{color:var(--mute);font-size:.9rem}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}}
+.sec{padding:36px 0}
+.sec h2{font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.025em;line-height:1.1;margin:0 0 10px}
+.lead{color:var(--mute);max-width:56ch;margin:0 0 24px}
+#app{max-width:620px;background:var(--bg);border:2px solid var(--line);border-radius:28px;padding:24px 22px 36px;box-shadow:0 30px 60px -32px color-mix(in srgb,var(--acc) 45%,transparent)}
+.gt{font-size:1.7rem;letter-spacing:-.02em;margin:0;line-height:1.1}
+.fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:28px}
+.fam{border-top:3px solid var(--ink);padding-top:16px}.fam h3{margin:16px 0 4px;font-size:1.2rem}.fam p{margin:0;color:var(--mute);font-size:.95rem}
+.mrow{display:flex;gap:6px}
+.mt{width:34px;height:34px;border-radius:50%;background:var(--tile);border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:.9rem}.mt svg{width:70%;height:70%}.mt.q{border:2px dashed var(--acc);color:var(--acc)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;list-style:none;padding:0;margin:20px 0 0;counter-reset:s}
+.steps li{counter-increment:s}.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;margin-bottom:12px}
+.steps b{display:block;font-size:1.15rem}.steps p{margin:.3rem 0 0;color:var(--mute)}
+.rw{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}@media (max-width:760px){.rw{grid-template-columns:1fr}}
+.panel{background:var(--tile);border:2px solid var(--line);border-radius:24px;padding:24px}.panel h3{margin:0 0 8px;font-size:1rem}
+.sws{display:flex;gap:10px;margin:0 0 20px}.sw.tl-squircle{border-radius:30%}
+.ladder{list-style:none;padding:0;margin:0}.ladder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.ladder span{color:var(--mute)}
+.faq details{margin:0;padding:14px 0;border-top:1px solid var(--line);max-width:70ch}.faq summary{font-size:1.05rem}
+.foot{border-top:1px solid var(--line);padding:28px 0;margin-top:24px;color:var(--mute);font-size:.95rem}
+.foot .wrap{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center;justify-content:space-between}.foot a{color:var(--mute);margin-right:14px;text-decoration:none}.foot .brand{color:var(--ink);font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){.pop,.art .t{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap nav"><a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="var(--acc)"/><circle cx="16" cy="16" r="5" fill="var(--bg)"/><path d="M16 2a14 14 0 0 1 14 14" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Sequin</a><nav class="links"><a href="#families">Puzzles</a><a href="#how">How it works</a><a href="#rewards">Rewards</a><a class="btn sm" href="#game">Play now</a></nav></div></header>
+<div class="wrap" id="top">
+<section class="hero"><div><h1>Find the rule. Predict what’s next.</h1><p>Five new sequences every day, from numbers to arrows. Solve them in as few tries as you can, earn points and climb the leaderboard.</p><div class="cta"><a class="btn" href="#game">Play today’s puzzles</a><button class="btn ghost" data-go="lb">View the leaderboard</button></div></div><div id="art"></div></section>
+<div class="stats"><div><b>5</b><span>puzzles every day</span></div><div><b>5</b><span>puzzle families</span></div><div><b>3</b><span>tries per puzzle</span></div><div><b>1</b><span>shared daily board</span></div></div>
+<section class="sec" id="game"><main id="app"></main></section>
+<section class="sec" id="families"><h2>Five kinds of pattern</h2><p class="lead">Every day mixes families, and each level draws from a different pool, so no two days feel the same.</p><div class="fams" id="fam"></div></section>
+<section class="sec" id="how"><h2>How it works</h2><ol class="steps"><li><b>Read the sequence</b><p>Each puzzle shows a run of numbers, letters, shapes, arrows or grids built on one hidden rule.</p></li><li><b>Predict the next one</b><p>Type it or tap it. You get three tries, with a hint after your first miss.</p></li><li><b>Collect points</b><p>Earlier answers score more. Finish the set for bonuses and a growing streak.</p></li></ol></section>
+<section class="sec rw" id="rewards"><div><h2>Earn points. Make it yours.</h2><p class="lead">Points you earn can be spent on colour themes and tile styles. Your lifetime total sets your title and your place on the leaderboard, and spending never lowers it.</p><button class="btn" data-go="shop">Open the rewards shop</button></div><div class="panel" id="rw"></div></section>
+<section class="sec faq" id="faq"><h2>Questions</h2><details><summary>When do new puzzles appear?</summary><p>At midnight in your local time. Everyone who plays on the same calendar date gets the same five puzzles.</p></details><details><summary>How are points scored?</summary><p>Puzzles are worth 10, 15, 20, 30 and 40 points. A first-try answer earns the full amount, a second try 60% and a third try 30%. Finishing the set adds daily and streak bonuses.</p></details><details><summary>Why am I not on the leaderboard?</summary><p>Open Sequin from claude.ai while signed in, with permission to post scores. Your points are always saved on your own device either way.</p></details></section>
+</div>
+<footer class="foot"><div class="wrap"><a class="brand" href="#top">Sequin</a><span>A new set of five patterns every day.</span><span><a href="#families">Puzzles</a> <a href="#rewards">Rewards</a> <a href="#faq">FAQ</a></span></div></footer>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['#E4457A','#2F6FED','#F2A900','#1FA37A'],AL='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SH={circle:'<circle cx="20" cy="20" r="14"/>',square:'<rect x="7" y="7" width="26" height="26" rx="3"/>',triangle:'<polygon points="20,6 35,33 5,33"/>',diamond:'<polygon points="20,4 36,20 20,36 4,20"/>',star:'<polygon points="20,4 24.7,14.8 36.4,16 27.6,23.8 30.2,35.2 20,29.2 9.8,35.2 12.4,23.8 3.6,16 15.3,14.8"/>',hex:'<polygon points="20,5 33,12.5 33,27.5 20,35 7,27.5 7,12.5"/>'};
+const RING=[[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
+const LV=['Warm-up','Steady','Tricky','Sharp','Brutal'],BASE=[10,15,20,30,40],MUL=[1,.6,.3];
+const SKINS=[{id:'default',n:'Classic',c:0,acc:'#E4457A'},{id:'dusk',n:'Dusk',c:120,acc:'#7B5CFF'},{id:'mint',n:'Mint',c:200,acc:'#0FA68A'},{id:'ember',n:'Ember',c:300,acc:'#F2692B'},{id:'cobalt',n:'Cobalt',c:450,acc:'#2F6FED'}];
+const TILES=[{id:'circle',n:'Round',c:0},{id:'squircle',n:'Soft square',c:150},{id:'hex',n:'Hexagon',c:350}];
+const TT=[[0,'Rookie'],[150,'Spotter'],[400,'Sleuth'],[900,'Oracle'],[2000,'Sage']];
+const title=n=>TT.filter(x=>n>=x[0]).pop()[1];
+const d0=new Date(),KEY=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+const NO=Math.floor((new Date(KEY)-new Date('2026-12-01'))/864e5)+1;
+let seed=7;for(const c of KEY)seed=(seed*31+c.charCodeAt(0))|0;
+const R=(()=>{let s=seed;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
+const ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=(s,ans,hint,rule)=>({t:'num',m:'in',seq:s,ans,hint,rule});
+const let_=(ix,a,hint,rule)=>({t:'letter',m:'in',seq:ix.map(i=>AL[i]),ans:AL[a],hint,rule});
+const ch=(t,seq,ans,opts,hint,rule)=>({t,m:'ch',seq,ans,opts:shuf(opts),hint,rule});
+const rng6=f=>[0,1,2,3,4,5].map(f);
+const arith=()=>{const a=ri(2,20),d=ri(2,9),s=rng6(i=>a+d*i);return num(s.slice(0,5),s[5],'Look at the gap between neighbours.',`Add ${d} each time.`)};
+const geo=()=>{const k=pick([2,3]),a=ri(1,3),s=rng6(i=>a*k**i);return num(s.slice(0,5),s[5],'How does each number relate to the one before it?',`Multiply by ${k} each time.`)};
+const quad=()=>{const c=ri(1,9),o=ri(0,1),F=pick([{f:n=>n*(n+1),r:'Each term is n × (n+1), so the gaps grow by 2.'},{f:n=>n*n+c,r:`Square numbers plus ${c}.`},{f:n=>n*(n+2),r:'Each term is n × (n+2), so the gaps grow by 2.'}]);const s=rng6(i=>F.f(i+1+o));return num(s.slice(0,5),s[5],'The gaps are not constant. Look at how the gaps change.',F.r)};
+const letFwd=()=>{const d=pick([1,2,3]),a=ri(0,25-5*d),s=rng6(i=>a+d*i);return let_(s.slice(0,5),s[5],'Count how far apart the letters are in the alphabet.',d===1?'Move one letter forward each time.':`Skip ahead ${d} letters each time.`)};
+const letBack=()=>{const d=pick([2,3]),a=ri(5*d,25),s=rng6(i=>a-d*i);return let_(s.slice(0,5),s[5],'Which direction through the alphabet?',`Go back ${d} letters each time.`)};
+const letGrow=()=>{const a=ri(0,10),s=[0,1,3,6,10,15].map(x=>a+x);return let_(s.slice(0,5),s[5],'The gap between letters is changing.','The gap grows by one each time.')};
+const letMix=()=>{const a=ri(0,10),b=ri(0,5),s=[0,1,2,3,4,5,6].map(i=>i%2?25-b-(i-1)/2:a+i/2);return let_(s.slice(0,6),s[6],'Two alphabets are taking turns.','One run goes forward from the start while another goes back from Z.')};
+const arrowRot=()=>{const st=45*ri(0,7),d=pick([45,90,135,-45,-90]),s=rng6(i=>((st+d*i)%360+360)%360);return ch('arrow',s.slice(0,5),s[5],[0,90,180,270].map(x=>(s[5]+x)%360),'Watch how the arrow turns each step.',`The arrow turns ${Math.abs(d)}° ${d>0?'clockwise':'anticlockwise'} each time.`)};
+const arrowGrow=()=>{const st=45*ri(0,7),s=rng6(i=>(st+45*i*(i+1)/2)%360);return ch('arrow',s.slice(0,5),s[5],[0,90,180,270].map(x=>(s[5]+x)%360),'The turn is not the same every time.','The turn grows by 45° each step: 45°, 90°, 135°…')};
+const gridWalk=hard=>()=>{const st=ri(0,7),d=pick(hard?[3,-3]:[1,-1,2,-2]),s=rng6(i=>((st+d*i)%8+8)%8),a=s[5];return ch('grid',s.slice(0,5),a,[a,(a+1)%8,(a+3)%8,(a+5)%8],'Follow the lit square around the edge.',`The lit square moves ${Math.abs(d)} ${Math.abs(d)===1?'place':'places'} ${d>0?'clockwise':'anticlockwise'} around the edge.`)};
+const shapes=()=>{const sh=shuf(Object.keys(SH)).slice(0,3),cs=shuf(COL).slice(0,2),it=i=>({s:sh[i%3],c:cs[i%2]});const a=it(7);return ch('shape',[0,1,2,3,4,5,6].map(it),a,[a,{s:sh[1],c:cs[0]},{s:sh[2],c:cs[1]},{s:sh[0],c:cs[0]}],'Shape and colour may follow separate cycles.','Shapes repeat every three steps while colours alternate every step.')};
+const fib=()=>{const a=ri(1,4),b=ri(2,6),s=[a,b];while(s.length<7)s.push(s[s.length-1]+s[s.length-2]);return num(s.slice(0,6),s[6],'Each term depends on more than one earlier term.','Each term is the sum of the two before it.')};
+const inter=()=>{const a=ri(1,9),d=ri(2,5),b=ri(20,40),e=ri(2,6);return num([a,b,a+d,b-e,a+2*d,b-2*e,a+3*d],b-3*e,'Try splitting the sequence into two.',`Two sequences take turns: one adds ${d}, the other subtracts ${e}.`)};
+const altOp=()=>{const s=[ri(1,5)];while(s.length<7)s.push(s.length%2?s[s.length-1]*2:s[s.length-1]+3);return num(s.slice(0,6),s[6],'The rule changes from step to step.','Alternate between doubling and adding 3.')};
+const cubes=()=>{const s=rng6(i=>(i+1)**3+i+1);return num(s.slice(0,5),s[5],'Compare each term with a cube.','Each term is n³ + n.')};
+const POOL=[[arith,letFwd],[geo,letBack,arrowRot],[quad,letGrow,gridWalk(false)],[shapes,arrowGrow,gridWalk(true)],[fib,inter,altOp,cubes,letMix]];
+const P=POOL.map(a=>pick(a)());
+const svg=x=>`<svg viewBox="0 0 40 40" fill="${x.c}" role="img" aria-label="${x.s}">${SH[x.s]}</svg>`;
+const arrow=a=>`<svg viewBox="0 0 40 40" role="img" aria-label="arrow"><polygon fill="var(--ink)" points="20,5 31,20 24,20 24,35 16,35 16,20 9,20" transform="rotate(${a} 20 20)"/></svg>`;
+const grid=i=>`<svg viewBox="0 0 40 40" role="img" aria-label="grid">${[0,1,2].flatMap(y=>[0,1,2].map(x=>{const on=RING[i][0]===x&&RING[i][1]===y;return `<rect x="${2+x*12.5}" y="${2+y*12.5}" width="11" height="11" rx="2" fill="${on?'var(--acc)':'var(--line)'}"/>`})).join('')}</svg>`;
+const inner=(x,t)=>t==='num'||t==='letter'?String(x):t==='shape'?svg(x):t==='arrow'?arrow(x):grid(x);
+const cell=(x,t)=>`<div class="tile" style="font-size:${t==='letter'?1.5:[1.3,1.3,1.3,1.1,.9,.75,.65][Math.min(String(x).length,6)]}rem">${inner(x,t)}</div>`;
+let PL={life:0,wallet:0,streak:0,last:'',owned:['skindefault','tilecircle'],skin:'default',tile:'circle'};
+let S={d:KEY,res:P.map(()=>({tries:[],done:false,win:false,pts:0}))};
+try{const x=JSON.parse(localStorage.getItem('sequin-player')||'null');if(x)PL={...PL,...x}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem('sequin')||'null');if(x&&x.d===KEY&&x.res.length===5)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem('sequin',JSON.stringify(S));localStorage.setItem('sequin-player',JSON.stringify(PL))}catch(e){}};
+const applyLook=()=>{const s=SKINS.find(x=>x.id===PL.skin)||SKINS[0],r=document.documentElement;r.style.setProperty('--acc',s.acc);r.dataset.tile=PL.tile};
+const cur=()=>{const i=S.res.findIndex(r=>!r.done);return i<0?5:i};
+const dayPts=()=>S.res.reduce((a,r)=>a+(r.pts||0),0)+(S.bonus||[]).reduce((a,b)=>a+b.p,0);
+let V=cur(),M='',TAB='play',DB=null,UID=null,USR=null,LB={all:[],day:[],names:{},status:'connecting',mode:'day',ro:false};
+function award(n){PL.life+=n;PL.wallet+=n}
+function endDay(){
+ const w=S.res.filter(x=>x.win).length,b=[];
+ if(w>=3)b.push({l:'Three or more solved',p:10});
+ if(w===5)b.push({l:'Clean sweep',p:25});
+ const y=new Date(new Date(KEY)-864e5).toISOString().slice(0,10);
+ PL.streak=PL.last===y?PL.streak+1:1;PL.last=KEY;
+ b.push({l:`${PL.streak}-day streak`,p:5*Math.min(PL.streak,7)});
+ S.bonus=b;award(b.reduce((a,x)=>a+x.p,0));
+}
+function guess(g){
+ const r=S.res[V],p=P[V];if(r.done)return;
+ const k=p.m==='ch'?JSON.stringify(g):String(g),ok=p.m==='ch'?k===JSON.stringify(p.ans):g===p.ans;
+ r.tries.push(k);
+ if(ok){r.done=r.win=true;r.pts=Math.round(BASE[V]*MUL[r.tries.length-1]);award(r.pts);M=''}
+ else if(r.tries.length>=3){r.done=true;r.pts=0;M=''}
+ else M='Not quite. Try again.';
+ if(S.res.every(x=>x.done)&&!S.bonus)endDay();
+ save();render();sync();
+}
+async function sync(){if(!DB||!UID||!PL.life)return;try{await DB.doc('scores/'+UID).set({total:PL.life,streak:PL.streak,day:KEY,dayPts:dayPts(),upd:Date.now()});LB.ro=false}catch(e){LB.ro=true;if(TAB==='lb')render()}}
+function play(){
+ let h=`<nav class="rail" aria-label="Progress">${S.res.map((x,j)=>`<span class="pip ${x.done?(x.win?'w'+x.tries.length:'f'):''} ${j===V?'now':''}">${j+1}</span>`).join('')}</nav>`;
+ if(V>=5){
+  const w=S.res.filter(x=>x.win).length,tot=dayPts(),share=`Sequin #${NO}\n`+S.res.map(x=>x.win?['','🟩','🟨','🟧'][x.tries.length]:'⬛').join('')+`\n${w}/5, ${tot} points`;
+  return h+`<section class="sum"><h2>${w===5?'Perfect set.':w>=3?'Nicely spotted.':'Tough one today.'} You solved ${w} of 5.</h2><p class="sub">You earned <b>${tot} points</b> today.</p><ul class="rules">${S.res.map((x,j)=>`<li><span><b>${j+1}. ${LV[j]}:</b> ${esc(P[j].rule)}</span><b>+${x.pts}</b></li>`).join('')}${(S.bonus||[]).map(b=>`<li><span>${esc(b.l)}</span><b>+${b.p}</b></li>`).join('')}</ul><pre id="share">${share}</pre><div><button class="btn" data-a="copy">Copy result</button> <button class="btn" data-a="tab" data-k="shop">Spend points</button></div><p class="meta">Next puzzles in <span id="cd"></span></p></section>`;
+ }
+ const p=P[V],r=S.res[V],last=r.tries.length;
+ h+=`<p class="lvl">Puzzle ${V+1} of 5, ${LV[V]} (${BASE[V]} points)</p><div class="seq">${p.seq.map(x=>cell(x,p.t)).join('')}`;
+ h+=r.done?`<div class="tile slot pop ${r.win?'ok':'miss'}" style="font-size:${p.t==='letter'?1.5:1.1}rem">${inner(p.ans,p.t)}</div>`:`<div class="tile slot" aria-label="Your answer goes here">?</div>`;
+ h+=`</div>`;
+ if(r.done){
+  h+=`<div class="res"><strong>${r.win?`Solved in ${last} ${last===1?'try':'tries'}. <span class="pts">+${r.pts}</span>`:'Not this time.'}</strong><p>${esc(p.rule)}</p><button class="btn" data-a="next">${V===4?'See results':'Next puzzle'}</button></div>`;
+ }else{
+  h+=`<div class="lives" aria-label="${3-last} tries left">${[0,1,2].map(i=>`<span class="dot ${i<last?'used':''}"></span>`).join('')}<span>${3-last} ${3-last===1?'try':'tries'} left</span></div><div class="hint">${last?'Hint: '+esc(p.hint):''}</div>`;
+  h+=p.m==='in'?`<div class="row"><input id="in" ${p.t==='letter'?'maxlength="1" ':'inputmode="numeric" '}autocomplete="off" placeholder="${p.t==='letter'?'Next letter':'Next number'}" aria-label="Your answer"><button class="btn" data-a="check">Check</button></div>`:`<div class="opts">${p.opts.map((o,k)=>`<button class="opt" data-a="opt" data-k="${k}" aria-label="option ${k+1}" ${r.tries.includes(JSON.stringify(o))?'disabled':''}>${inner(o,p.t)}</button>`).join('')}</div>`;
+  h+=`<div class="msg" role="status">${M}</div>`;
+ }
+ return h;
+}
+function shop(){
+ const nx=TT.find(x=>x[0]>PL.life);
+ const sec=(name,arr,key)=>`<h2 class="h2">${name}</h2><div class="shop">${arr.map(it=>{const own=PL.owned.includes(key+it.id),eq=PL[key]===it.id;return `<div class="card"><span class="sw ${key==='tile'?'tl-'+it.id:''}" ${key==='skin'?`style="background:${it.acc}"`:''}></span><b>${it.n}</b><button class="btn sm" data-a="buy" data-key="${key}" data-id="${it.id}" ${eq||(!own&&PL.wallet<it.c)?'disabled':''}>${eq?'Equipped':own?'Equip':'Unlock for '+it.c}</button></div>`}).join('')}</div>`;
+ return `<p class="sub">You have <b>${PL.wallet}</b> points to spend. Your title is <b>${title(PL.life)}</b>${nx?`, ${nx[0]-PL.life} lifetime points from ${nx[1]}`:''}. Spending never lowers your leaderboard score.</p>${sec('Colour themes',SKINS,'skin')}${sec('Tile styles',TILES,'tile')}`;
+}
+function lbv(){
+ if(LB.status==='off')return `<p class="note">The leaderboard works when this page is opened from claude.ai while signed in. Your points still count on this device.</p>`;
+ const list=LB.mode==='day'?LB.day:LB.all;
+ let h=`<div class="seg"><button class="btn sm ${LB.mode==='day'?'on':''}" data-a="mode" data-k="day">Today</button><button class="btn sm ${LB.mode==='all'?'on':''}" data-a="mode" data-k="all">All time</button></div>`;
+ if(LB.ro)h+=`<p class="note">Your account can view this page but not post scores, so you won’t appear on the board.</p>`;
+ if(!list.length)return h+`<p class="note">${LB.status==='connecting'?'Loading the board…':LB.status==='slow'?'Can’t reach the board yet.':'No scores yet. Solve a puzzle to be first.'}</p>`;
+ return h+`<table class="lb">${list.map((x,i)=>`<tr class="${x.id===UID?'me':''}"><td class="r">${i+1}</td><td>${esc(LB.names[x.id]||'Player')}${x.id===UID?' (you)':''}<small>${title(x.total||0)}${x.streak>1?', '+x.streak+'-day streak':''}</small></td><td class="p">${LB.mode==='day'?x.dayPts:x.total}</td></tr>`).join('')}</table>`;
+}
+function render(){
+ const body=TAB==='play'?play():TAB==='shop'?shop():lbv();
+ $('#app').innerHTML=`<div class="top"><h2 class="gt">Today’s puzzles</h2><div class="chip" title="Points to spend">◆ ${PL.wallet}</div></div><p class="sub">Five sequences a day. Find the rule and predict what’s next.</p><p class="meta">Puzzle #${NO}, ${d0.toLocaleDateString(undefined,{month:'long',day:'numeric'})}${PL.streak>1?', '+PL.streak+'-day streak':''}</p><details><summary>How to play</summary><p>Each puzzle shows a sequence of numbers, letters, shapes, arrows or grids that follows one hidden rule. Work out the rule and give what comes next. You get three tries, and a hint after your first miss. Earlier tries earn more points. Spend points on colour themes and tile styles.</p></details><nav class="tabs">${[['play','Play'],['shop','Rewards'],['lb','Leaderboard']].map(([k,n])=>`<button class="tab ${TAB===k?'on':''}" data-a="tab" data-k="${k}">${n}</button>`).join('')}</nav>${body}`;
+ tick();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=P[V];
+ if(a==='check'){let v=$('#in').value.trim();if(p.t==='letter'){if(!/^[A-Za-z]$/.test(v)){M='Enter one letter.';render();return}guess(v.toUpperCase())}else{v=v.replace(/[,\s]/g,'');if(!/^-?\d+$/.test(v)){M='Enter a whole number.';render();return}guess(parseInt(v,10))}}
+ else if(a==='opt')guess(p.opts[+b.dataset.k]);
+ else if(a==='next'){M='';V=cur()>V?cur():V+1;render()}
+ else if(a==='tab'){TAB=b.dataset.k;render()}
+ else if(a==='mode'){LB.mode=b.dataset.k;render()}
+ else if(a==='buy'){const key=b.dataset.key,id=b.dataset.id,it=(key==='skin'?SKINS:TILES).find(x=>x.id===id),o=key+id;if(!PL.owned.includes(o)){if(PL.wallet<it.c)return;PL.wallet-=it.c;PL.owned.push(o)}PL[key]=id;save();applyLook();render()}
+ else if(a==='copy'){const t=$('#share').textContent;try{navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',()=>b.textContent='Select the text to copy')}catch(x){b.textContent='Select the text to copy'}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='in')document.querySelector('[data-a="check"]').click()});
+function tick(){const el=$('#cd');if(!el)return;const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.floor((m-n)/1000);el.textContent=[s/3600|0,(s/60|0)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')}
+setInterval(tick,1000);
+async function names(){const ids=[...new Set([...LB.all,...LB.day].map(x=>x.id))];try{const ps=await USR.profiles(ids);ids.forEach(i=>LB.names[i]=(ps[i]&&ps[i].name)||'')}catch(e){}if(TAB==='lb')render()}
+(async()=>{
+ try{
+  if(!window.claude||!claude.use){LB.status='off';return}
+  const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!u){LB.status='off';if(TAB==='lb')render();return}
+  DB=db;USR=u;UID=await u.id();
+  const to=setTimeout(()=>{if(LB.status==='connecting'){LB.status='slow';if(TAB==='lb')render()}},10000);
+  const map=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  DB.collection('scores').orderBy('total','desc').limit(25).onSnapshot(s=>{clearTimeout(to);LB.status='ok';LB.all=map(s);names()},()=>{LB.status='off';if(TAB==='lb')render()});
+  DB.collection('scores').where('day','==',KEY).orderBy('dayPts','desc').limit(25).onSnapshot(s=>{LB.day=map(s);names()},()=>{});
+  sync();
+ }catch(e){LB.status='off'}
+})();
+const FAM=[['Numbers',[3,6,12],'Add, multiply, square or interleave. Arithmetic with a twist.'],['Letters',['B','D','F'],'Skips, reversals and growing gaps through the alphabet.'],['Shapes',[{s:'triangle',c:COL[1]},{s:'circle',c:COL[0]},{s:'square',c:COL[3]}],'Shape and colour cycle on different beats.'],['Arrows',[0,45,90],'Steady turns first, then ones that speed up.'],['Grids',[0,2,4],'A lit square circles the edge of a 3×3 board.']],FT=['num','letter','shape','arrow','grid'];
+$('#fam').innerHTML=FAM.map(([n,s,d],i)=>`<div class="fam"><div class="mrow">${s.map(x=>`<span class="mt">${inner(x,FT[i])}</span>`).join('')}<span class="mt q">?</span></div><h3>${n}</h3><p>${d}</p></div>`).join('');
+$('#rw').innerHTML=`<h3>Colour themes</h3><div class="sws">${SKINS.map(s=>`<span class="sw" style="background:${s.acc}" title="${s.n}"></span>`).join('')}</div><h3>Tile styles</h3><div class="sws">${TILES.map(t=>`<span class="sw tl-${t.id}" title="${t.n}"></span>`).join('')}</div><h3>Titles</h3><ul class="ladder">${TT.map(([p,n])=>`<li><b>${n}</b><span>${p} points</span></li>`).join('')}</ul>`;
+const pos=[[62,300],[154,262],[246,220],[338,170],[430,112]],vals=[2,6,12,20,'?'],deco=[['star','#F2A900',34,40,1.7,-12],['triangle','#2F6FED',410,320,1.5,14],['hex','#1FA37A',90,350,1.4,0],['diamond','#E4457A',380,24,1.2,10]];
+$('#art').innerHTML=`<svg class="art" viewBox="0 0 520 440" role="img" aria-label="The sequence 2, 6, 12, 20 followed by a question mark"><defs><radialGradient id="g1" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#E4457A" stop-opacity=".25"/><stop offset="1" stop-color="#E4457A" stop-opacity="0"/></radialGradient></defs><circle cx="260" cy="220" r="215" fill="url(#g1)"/><path d="M62 300C150 280 200 250 260 215S400 150 430 112" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>${deco.map(([k,c,x,y,s,r],i)=>`<g class="t" style="animation-delay:${.6+i*.1}s"><g transform="translate(${x} ${y}) rotate(${r} 20 20) scale(${s})" fill="${c}" opacity=".9">${SH[k]}</g></g>`).join('')}${pos.map(([x,y],i)=>`<g class="t" style="animation-delay:${i*.12}s"><circle cx="${x}" cy="${y}" r="40" fill="var(--tile)" stroke="${i==4?'var(--acc)':'var(--line)'}" stroke-width="3" ${i==4?'stroke-dasharray="7 7"':''}/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="28" font-weight="800" fill="${i==4?'var(--acc)':'var(--ink)'}">${vals[i]}</text></g>`).join('')}</svg>`;
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;e.preventDefault();TAB=g.dataset.go;render();$('#game').scrollIntoView({behavior:'smooth'})});
+applyLook();render();
+</script>
+</body>
+</html>
